@@ -1,0 +1,101 @@
+.TH MPSTOP 1 "December 2026" "mpstop 0.1.0" "User Commands"
+.SH NAME
+mpstop \- interactive GPU monitor for Apple Silicon (Metal / MPS)
+.SH SYNOPSIS
+.B mpstop
+[\fB\-d\fR \fIseconds\fR] [\fB\-a\fR] [\fB\-C\fR]
+.br
+.B mpstop \-\-json
+[\fB\-n\fR \fIcount\fR] [\fB\-d\fR \fIseconds\fR] [\fB\-a\fR]
+.SH DESCRIPTION
+.B mpstop
+shows live utilisation, clock frequency, power, temperature and memory of the
+Apple Silicon GPU, history charts, and a list of the processes using the GPU
+with their share of GPU time. It is meant for the Apple GPU what
+.BR nvtop (1)
+is for NVIDIA cards, and is handy for watching PyTorch "mps", MLX, llama.cpp,
+games and other Metal workloads.
+.PP
+No root privileges are needed. Command line, CPU% and memory of processes that
+belong to other users are only shown when run as root.
+.SH OPTIONS
+.TP
+.BR \-d ", " \-\-delay " " \fIseconds\fR
+Refresh interval (default 1.0, minimum 0.1).
+.TP
+.BR \-a ", " \-\-all
+Also list processes that hold a GPU connection but have not used the GPU yet.
+.TP
+.BR \-j ", " \-\-json
+Print one JSON object per sample (newline-delimited) instead of the interactive view.
+.TP
+.BR \-n ", " \-\-iterations " " \fIcount\fR
+Exit after \fIcount\fR samples.
+.TP
+.BR \-C ", " \-\-no\-color
+Monochrome output. The NO_COLOR environment variable has the same effect.
+.TP
+.BR \-v ", " \-\-version
+Print the version and exit.
+.TP
+.BR \-h ", " \-\-help
+Show usage and exit.
+.SH KEYS
+.TP
+.B Up, Down, PgUp, PgDn, Home, End
+Select a process.
+.TP
+.B s, F6, Right / Left
+Change the sort column.
+.TP
+.B r
+Reverse the sort order.
+.TP
+.B a
+Toggle between processes that used the GPU and all GPU clients.
+.TP
+.B k, F9 / K
+Send SIGTERM / SIGKILL to the selected process (asks first).
+.TP
+.B space
+Pause or resume sampling.
+.TP
+.B + / \-
+Increase or decrease the refresh interval.
+.TP
+.B c
+Toggle colours.
+.TP
+.B h, ?, F1
+Help.
+.TP
+.B q, F10, Esc
+Quit.
+.SH METRICS
+.TP
+.B GPU, REND, TILE
+Device, renderer and tiler utilisation reported by the GPU driver.
+.TP
+.B FREQ
+Average GPU clock while active, from IOReport P-state residency.
+.TP
+.B POW
+GPU power from the SoC energy counters.
+.TP
+.B TEMP
+Average and hottest of the GPU die sensors read from the SMC.
+.TP
+.B MEM
+Unified memory the GPU has in use and allocated, out of the total.
+.TP
+.B GPU%
+Share of GPU time a process used during the last interval, from the
+accumulated GPU time the driver keeps per client.
+.TP
+.B MEM (process)
+Physical footprint of the process, which includes its GPU buffers.
+.SH SEE ALSO
+.BR top (1),
+.BR htop (1),
+.BR nvtop (1),
+.BR powermetrics (1)

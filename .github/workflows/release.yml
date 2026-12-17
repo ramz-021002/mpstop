@@ -1,0 +1,45 @@
+name: release
+
+# Push a tag like v0.2.0 to publish a GitHub release and update the formula
+# in <owner>/homebrew-tap. Updating the tap needs a repository secret
+# HOMEBREW_TAP_TOKEN: a fine-grained token with "Contents: read and write"
+# on the tap repository.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      TAP_REPO: ${{ github.repository_owner }}/homebrew-tap
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and smoke test
+        run: |
+          make VERSION="${GITHUB_REF_NAME#v}"
+          ./mpstop --version | grep -F "${GITHUB_REF_NAME#v}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "mpstop ${GITHUB_REF_NAME#v}"
+
+      - name: Update Homebrew tap
+        if: ${{ env.TAP_TOKEN != '' }}
+        run: |
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/${TAP_REPO}.git" tap
+          mkdir -p tap/Formula
+          scripts/formula.sh "$GITHUB_REF_NAME" > tap/Formula/mpstop.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/mpstop.rb
+          git commit -m "mpstop ${GITHUB_REF_NAME#v}"
+          git push

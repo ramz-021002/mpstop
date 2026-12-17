@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make CFLAGS="-O2 -Werror"
+      - name: Smoke test
+        run: |
+          ./mpstop --version
+          ./mpstop --help
+          # CI runners are VMs with a paravirtual GPU, so live metrics may be missing.
+          ./mpstop --json -n 1 -d 0.2 || echo "no Apple GPU metrics in this VM"
+
+  formula:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install from a local tap
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_FROM_API: "1"
+        run: |
+          version=0.0.0
+          git archive --format=tar.gz --prefix="mpstop-$version/" -o "$RUNNER_TEMP/mpstop-$version.tar.gz" HEAD
+          brew tap-new --no-git local/ci
+          scripts/formula.sh "v$version" "file://$RUNNER_TEMP/mpstop-$version.tar.gz" \
+            > "$(brew --repository local/ci)/Formula/mpstop.rb"
+          brew install --build-from-source local/ci/mpstop
+          brew test local/ci/mpstop
+          brew audit --strict local/ci/mpstop || true
